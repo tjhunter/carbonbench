@@ -1,7 +1,12 @@
 [project]
 name = "carbonbench"
+version = "0.1.0"
 readme = "README.md"
-requires-python = ">3.6"
+requires-python = ">=3.10"
+dependencies = ["neural-transport"]
+
+[tool.uv.sources]
+neural-transport = { path = "../neural_transport", editable = true }
 
 [tool.ruff]
 show-fixes = true

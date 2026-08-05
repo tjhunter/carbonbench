@@ -25,7 +25,7 @@
 You can download a standard version of CarbonBench from huggingface:
 
 ```
-python data/download_from_huggingface.py --download-all --local-dir path_to_store_data
+uv run python data/download_from_huggingface.py --download-all --local-dir path_to_store_data
 ```
 
 > Then you should continue with preparing the ObsPack data - this you can unfortunately not download from Huggingface for licensing reasons.
@@ -36,19 +36,19 @@ The scripts under [`data/`](data/) can download and pre-process the CarbonTracke
 
 ### CarbonBench LowRes
 ```
-python data/create_carbontracker_dataset.py --save_dir path_to_store_data --gridname "latlon5.625" --vertical_levels "l10" --freq "6h"
+uv run python data/create_carbontracker_dataset.py --save_dir path_to_store_data --gridname "latlon5.625" --vertical_levels "l10" --freq "6h"
 ```
 ### CarbonBench MidRes
 ```
-python data/create_carbontracker_dataset.py --save_dir path_to_store_data --gridname "latlon2.8125" --vertical_levels "l20" --freq "6h"
+uv run python data/create_carbontracker_dataset.py --save_dir path_to_store_data --gridname "latlon2.8125" --vertical_levels "l20" --freq "6h"
 ```
 ### CarbonBench OrigRes
 ```
-python data/create_carbontracker_dataset.py --save_dir path_to_store_data --gridname "latlon2x3" --vertical_levels "l34" --freq "3h"
+uv run python data/create_carbontracker_dataset.py --save_dir path_to_store_data --gridname "latlon2x3" --vertical_levels "l34" --freq "3h"
 ```
 ### Prepare ObsPack Evaluation Data
 ```
-python data/create_obspack_dataset.py --save_dir path_to_store_data --freq "3h"
+uv run python data/create_obspack_dataset.py --save_dir path_to_store_data --freq "3h"
 ```
 
 >>> Before running these scripts, make sure that you have enough disk space (>>1TB) and enough memory on your machine (> 250GB)
@@ -126,7 +126,15 @@ Current Limitations:
 
 ## Installation
 
-Make sure to install [NeuralTransport](https://github.com/vitusbenson/neural_transport), then you should be able to run the scripts.
+Check out [NeuralTransport](https://github.com/vitusbenson/neural_transport) as a sibling directory named `neural_transport`:
+
+```
+parent-directory/
+├── carbonbench/
+└── neural_transport/
+```
+
+Run commands from the `carbonbench` directory with `uv run`. uv automatically creates and syncs the project environment and installs the sibling `neural_transport` checkout in editable mode, so no separate `pip install -e ../neural_transport` step is needed.
 
 ## Cite CarbonBench
 
