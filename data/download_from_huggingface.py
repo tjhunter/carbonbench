@@ -10,10 +10,18 @@ import zipfile
 from pathlib import Path
 
 import zarr
+from carbonbench_common.config import load_config
 from huggingface_hub import HfApi, hf_hub_download, snapshot_download
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+
+def _resolve_local_dir(local_dir: str | Path | None) -> Path:
+    """Resolve an explicit local directory or use the configured data root."""
+    if local_dir is not None:
+        return Path(local_dir)
+    return load_config().storage.data_root
 
 
 def _validate_token():
@@ -110,7 +118,7 @@ def extract_zarr_zip(zip_path: Path, output_dir: Path, overwrite: bool = False) 
 def download_and_extract_zarr(
     repo_id: str,
     filename: str,
-    local_dir: str = "./data",
+    local_dir: str | Path | None = None,
     overwrite: bool = False,
     keep_zip: bool = False,
 ):
@@ -129,7 +137,7 @@ def download_and_extract_zarr(
         hf_api, hf_token = _validate_token()
 
         # Create local directory
-        local_dir = Path(local_dir)
+        local_dir = _resolve_local_dir(local_dir)
         local_dir.mkdir(parents=True, exist_ok=True)
 
         # Download the file
@@ -168,7 +176,7 @@ def download_and_extract_zarr(
 
 def download_and_extract_all_zarr(
     repo_id: str,
-    local_dir: str = "./data",
+    local_dir: str | Path | None = None,
     overwrite: bool = False,
     keep_zip: bool = False,
 ):
@@ -186,7 +194,7 @@ def download_and_extract_all_zarr(
         hf_api, hf_token = _validate_token()
 
         # Create local directory
-        local_dir = Path(local_dir)
+        local_dir = _resolve_local_dir(local_dir)
         local_dir.mkdir(parents=True, exist_ok=True)
 
         # Download the entire repository
@@ -250,7 +258,7 @@ def download_and_extract_all_zarr(
 def main(
     repo_id: str = "vitusbenson/carbonbench",
     filename: str = "data/train/carbontracker_latlon5.625_l10_6h.zarr.zip",
-    local_dir: str = "./data",
+    local_dir: str | Path | None = None,
     overwrite: bool = False,
     keep_zip: bool = False,
     download_all: bool = False,
@@ -307,7 +315,7 @@ def parse_args():
     parser.add_argument(
         "--local-dir",
         type=str,
-        default="./data",
+        default=str(load_config().storage.data_root),
         help="Local directory where files will be downloaded and extracted",
     )
 

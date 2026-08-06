@@ -12,8 +12,9 @@ def _():
     import matplotlib.pyplot as plt
     import numpy as np
     import xarray as xr
+    from carbonbench_common.config import load_config
 
-    return Path, mo, np, plt, xr
+    return Path, load_config, mo, np, plt, xr
 
 
 @app.cell
@@ -37,9 +38,9 @@ def _(mo):
 
 
 @app.cell
-def _(mo):
+def _(load_config, mo):
     dataset_path_input = mo.ui.text(
-        value="/Users/tjhunter/data/carbonbench/carbontracker_latlon5.625_l10_6h.zarr",
+        value=str(load_config().storage.data_root / "carbontracker_latlon5.625_l10_6h.zarr"),
         label="Training Zarr path",
         full_width=True,
     )

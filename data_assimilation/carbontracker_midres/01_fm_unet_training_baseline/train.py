@@ -21,14 +21,17 @@ Typical usage:
 
 #!usr/bin/python
 
-from pathlib import Path
-
 import numpy as np
 import pytorch_lightning as pl
 
 # torch
 import torch
 import xarray as xr
+from carbonbench_common.config import (
+    CarbonTrackerPaths,
+    experiment_run_dir,
+    load_config,
+)
 from neural_transport.datasets.grids import (
     LATLON_PROTOTYPE_COORDS,
     VERTICAL_LAYERS_PROTOTYPE_COORDS,
@@ -41,6 +44,9 @@ from neural_transport.training import train_and_eval_rollout, train_and_eval_sin
 
 torch.set_float32_matmul_precision("high")
 pl.seed_everything(42)
+
+CONFIG = load_config()
+CARBONTRACKER_PATHS = CarbonTrackerPaths.from_config(CONFIG)
 
 TARGET_VARS = ["co2massmix"]
 # Uncomment for conditional Flow Matching
@@ -85,7 +91,9 @@ cos_lat = np.cos(np.radians(lat))[:, None, None].repeat(len(lon), axis=1).reshap
 cos_lat = cos_lat / np.mean(cos_lat)
 
 ds_stats = xr.open_zarr(
-    f"/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker/train/carbontracker_{grid}_{vertical_levels}_{freq}_stats.zarr"
+    CARBONTRACKER_PATHS.statistics(
+        grid=grid, vertical_levels=vertical_levels, frequency=freq
+    )
 ).compute()
 
 inv_std = {
@@ -186,7 +194,7 @@ BATCH_SIZE_TRAIN = 64
 BATCH_SIZE_PRED = 32
 
 data_kwargs = dict(
-    data_path="/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker",
+    data_path=str(CARBONTRACKER_PATHS.root),
     dataset="carbontracker",
     grid=grid,
     vertical_levels=vertical_levels,
@@ -217,9 +225,7 @@ data_kwargs = dict(
     compute=False,
 )
 
-data_path_forecast = Path(
-    "/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker/test/"
-)
+data_path_forecast = CARBONTRACKER_PATHS.test_root
 
 
 trainer_kwargs = dict(
@@ -250,12 +256,16 @@ rollout_trainer_kwargs = dict(
     ),
 )
 
-obs_compare_path = f"/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker/test/obs_carbontracker_{grid}_{vertical_levels}_{freq}.zarr"  # noqa: E501
+obs_compare_path = str(
+    CARBONTRACKER_PATHS.observations(
+        grid=grid, vertical_levels=vertical_levels, frequency=freq
+    )
+)
 
 
 def main(rollout: bool = False, train: bool = True, ckpt: str = "last", data_path: str|None = None) -> None:
     """Main function to run the training or rollout evaluation."""
-    run_dir = Path(__file__).resolve().parent
+    run_dir = experiment_run_dir(CONFIG, __file__)
 
     if data_path is not None:
         data_kwargs["data_path"] = data_path
@@ -319,10 +329,3 @@ if __name__ == "__main__":
         ckpt=args.ckpt,
         data_path=args.data_path,
     )
-
-# execute via:
-# CUDA_VISIBLE_DEVICES=7 python3 -u
-# /Net/Groups/BGI/work_5/CO2_diffusion/carbonbench/data_assimilation/carbontracker_midres/
-# 01_fm_unet_training_baseline/train.py
-# or:
-# sbatch train.slurm (check: squeue -u <username>)

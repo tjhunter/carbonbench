@@ -9,6 +9,7 @@ import pandas as pd
 import seaborn as sns
 import xarray as xr
 
+from carbonbench_common.config import CarbonTrackerPaths, load_config
 from neural_transport.inference.analyse import compute_local_scores
 
 mpl_rc_params = {
@@ -201,28 +202,39 @@ def plot_metrics(
 
 # %%
 if __name__ == "__main__":
+    config = load_config()
+    carbontracker_paths = CarbonTrackerPaths.from_config(config)
+    model_root = config.storage.runs_root / "transport_models" / "carbontracker_midres" / "sfno"
     Models = {
-        f"SFNO_pretrained_{years}y": Path(
-            f"/User/homes/vbenson/vbenson/CarbonBench/carbonbench/transport_models/carbontracker_midres/sfno/sfno_L_tsaf_specloss_aroma_pretrained_{years}y/rollout/scores/ckpt=best_massfixer=scale"
-        )
-        for years in [1, 5, 17]  #
+        f"SFNO_pretrained_{years}y": model_root
+        / f"sfno_L_tsaf_specloss_aroma_pretrained_{years}y"
+        / "rollout"
+        / "scores"
+        / "ckpt=best_massfixer=scale"
+        for years in [1, 5, 17]
     }
     Models |= {
-        f"SFNO_scratch_{years}y": Path(
-            f"/User/homes/vbenson/vbenson/CarbonBench/carbonbench/transport_models/carbontracker_midres/sfno/sfno_L_tsaf_specloss_aroma_{years}y/rollout/scores/ckpt=best_massfixer=scale"
-        )
-        for years in [1, 5, 17]  #
+        f"SFNO_scratch_{years}y": model_root
+        / f"sfno_L_tsaf_specloss_aroma_{years}y"
+        / "rollout"
+        / "scores"
+        / "ckpt=best_massfixer=scale"
+        for years in [1, 5, 17]
     }
 
     global_df, station_df = collect_dataframes_from_runs(Models)
 
     tm3_df = get_obspack_tm3_dataframe(
-        "/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker/test/obs_carbontracker_latlon2.8125_l20_6h.zarr"
+        carbontracker_paths.observations(
+            grid="latlon2.8125",
+            vertical_levels="l20",
+            frequency="6h",
+        )
     )
     plot_metrics(
         global_df,
         station_df,
-        "/User/homes/vbenson/vbenson/CarbonBench/carbonbench/plotting/first_paper/",
+        config.storage.workspace_root / "plotting" / "first_paper",
         tm3_df=tm3_df,
         imgformats=["pdf"],
     )

@@ -6,6 +6,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
 
+from carbonbench_common.config import CarbonTrackerPaths, load_config
 from neural_transport.inference.plot_results import get_pred_targ_from_varname
 
 mpl_rc_params = {
@@ -204,38 +205,32 @@ def plot_rmse_per_model(
 
 
 if __name__ == "__main__":
-
+    config = load_config()
+    carbontracker_paths = CarbonTrackerPaths.from_config(config)
+    model_root = config.storage.runs_root / "transport_models" / "carbontracker_lowres"
+    prediction_suffix = Path("rollout/preds/ckpt=best_massfixer=scale/co2_pred_rollout_QS.zarr")
     Models = [
-        (
-            "UNet",
-            Path(
-                "/User/homes/vbenson/vbenson/CarbonBench/carbonbench/transport_models/carbontracker_lowres/unet/unet_M_tsaf_specloss/rollout/preds/ckpt=best_massfixer=scale/co2_pred_rollout_QS.zarr"
-            ),
-        ),
+        ("UNet", model_root / "unet" / "unet_M_tsaf_specloss" / prediction_suffix),
         (
             "GraphCast",
-            Path(
-                "/User/homes/vbenson/vbenson/CarbonBench/carbonbench/transport_models/carbontracker_lowres/graphcast/graphcast_M_m0-m3_tsaf_specloss/rollout/preds/ckpt=best_massfixer=scale/co2_pred_rollout_QS.zarr"  # "/User/homes/vbenson/vbenson/CarbonBench/carbonbench/transport_models/carbontracker/graphcast/graphcast_M_targshift_m0-m2_latlon5.625_l10_6h/rollout/preds/ckpt=best_massfixer=scale/co2_pred_rollout_QS.zarr"
-            ),
+            model_root / "graphcast" / "graphcast_M_m0-m3_tsaf_specloss" / prediction_suffix,
         ),
-        (
-            "SFNO",
-            Path(
-                "/User/homes/vbenson/vbenson/CarbonBench/carbonbench/transport_models/carbontracker_lowres/sfno/sfno_L_tsaf_specloss/rollout/preds/ckpt=best_massfixer=scale/co2_pred_rollout_QS.zarr"
-            ),
-        ),
+        ("SFNO", model_root / "sfno" / "sfno_L_tsaf_specloss" / prediction_suffix),
         (
             "SwinTransformer",
-            Path(
-                "/User/homes/vbenson/vbenson/CarbonBench/carbonbench/transport_models/carbontracker_lowres/swintransformer/swintransformer_S_p1w4_tsaf_specloss/rollout/preds/ckpt=best_massfixer=scale/co2_pred_rollout_QS.zarr"
-            ),
+            model_root / "swintransformer" / "swintransformer_S_p1w4_tsaf_specloss" / prediction_suffix,
         ),
     ]
 
-    target_path = "/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker/test/carbontracker_latlon5.625_l10_6h.zarr"
+    target_path = carbontracker_paths.dataset(
+        "test",
+        grid="latlon5.625",
+        vertical_levels="l10",
+        frequency="6h",
+    )
     plot_rmse_per_model(
         target_path,
         Models,
-        "/User/homes/vbenson/vbenson/CarbonBench/carbonbench/plotting/first_paper/",
+        config.storage.workspace_root / "plotting" / "first_paper",
         imgformats=["pdf"],
     )

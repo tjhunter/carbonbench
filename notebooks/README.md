@@ -12,13 +12,13 @@ uv run marimo edit notebooks/01_explore_lowres_data.py
 uv run marimo edit notebooks/02_model_inputs_and_targets.py
 ```
 
-Both notebooks default to:
+Both notebooks default to
+`config.storage.data_root / "carbontracker_latlon5.625_l10_6h.zarr"`, resolved
+through `carbonbench_common.config.load_config()`. Set the workspace in
+`carbonbench.local.toml`, with `CARBONBENCH_CONFIG`, or with the storage
+environment variables before launching marimo.
 
-```text
-/Users/tjhunter/data/carbonbench/carbontracker_latlon5.625_l10_6h.zarr
-```
-
-Edit the path field at the top of a notebook if the store is elsewhere.
+Edit the path field at the top of a notebook to inspect another store.
 
 - `01_explore_lowres_data.py` explains the packed schema and plots one global
   map, one vertical profile, and a short point time series.

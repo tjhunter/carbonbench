@@ -8,6 +8,7 @@ import pandas as pd
 import seaborn as sns
 import xarray as xr
 
+from carbonbench_common.config import CarbonTrackerPaths, load_config
 from neural_transport.inference.analyse import compute_local_scores
 
 mpl_rc_params = {
@@ -315,53 +316,35 @@ def plot_model_intercomparison_barplots(
 
 
 if __name__ == "__main__":
+    config = load_config()
+    carbontracker_paths = CarbonTrackerPaths.from_config(config)
+    model_root = config.storage.runs_root / "transport_models" / "carbontracker_lowres"
+    score_suffix = Path("rollout/scores/ckpt=best_massfixer=scale")
     Models = [
-        # (
-        #     "UNet",
-        #     Path(
-        #         "/User/homes/vbenson/vbenson/CarbonBench/carbonbench/transport_models/carbontracker/unet/unet_M_targshift_latlon5.625_l10_6h/rollout/scores/ckpt=best_massfixer=scale"
-        #     ),
-        # ),
-        (
-            "UNet",  # "UNetAroma",
-            Path(
-                "/User/homes/vbenson/vbenson/CarbonBench/carbonbench/transport_models/carbontracker_lowres/unet/unet_M_tsaf_specloss/rollout/scores/ckpt=best_massfixer=scale"
-            ),
-        ),
+        ("UNet", model_root / "unet" / "unet_M_tsaf_specloss" / score_suffix),
         (
             "GraphCast",
-            Path(
-                "/User/homes/vbenson/vbenson/CarbonBench/carbonbench/transport_models/carbontracker_lowres/graphcast/graphcast_M_m0-m3_tsaf_specloss/rollout/scores/ckpt=best_massfixer=scale"  # "/User/homes/vbenson/vbenson/CarbonBench/carbonbench/transport_models/carbontracker/graphcast/graphcast_M_targshift_m0-m2_latlon5.625_l10_6h/rollout/scores/ckpt=best_massfixer=scale"
-            ),
+            model_root / "graphcast" / "graphcast_M_m0-m3_tsaf_specloss" / score_suffix,
         ),
-        (
-            "SFNO",
-            Path(
-                "/User/homes/vbenson/vbenson/CarbonBench/carbonbench/transport_models/carbontracker_lowres/sfno/sfno_L_tsaf_specloss/rollout/scores/ckpt=best_massfixer=scale"
-            ),
-        ),
-        # (
-        #     "SFNOHR",
-        #     Path(
-        #         "/User/homes/vbenson/vbenson/CarbonBench/carbonbench/transport_models/carbontracker_midres/sfno/sfno_L_tsaf_specloss_long/rollout/scores/ckpt=best_massfixer=scale"
-        #     ),
-        # ),
+        ("SFNO", model_root / "sfno" / "sfno_L_tsaf_specloss" / score_suffix),
         (
             "SwinTransformer",
-            Path(
-                "/User/homes/vbenson/vbenson/CarbonBench/carbonbench/transport_models/carbontracker_lowres/swintransformer/swintransformer_S_p1w4_tsaf_specloss/rollout/scores/ckpt=best_massfixer=scale"
-            ),
+            model_root / "swintransformer" / "swintransformer_S_p1w4_tsaf_specloss" / score_suffix,
         ),
     ]
 
     global_df, station_df = collect_dataframes_from_runs(Models)
     tm3_df = get_obspack_tm3_dataframe(
-        "/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker/test/obs_carbontracker_latlon5.625_l10_6h.zarr"  # "/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker/test/obs_carbontracker_latlon2x3_l34_3h.zarr"  #
+        carbontracker_paths.observations(
+            grid="latlon5.625",
+            vertical_levels="l10",
+            frequency="6h",
+        )
     )
     plot_model_intercomparison_barplots(
         global_df,
         station_df,
-        "/User/homes/vbenson/vbenson/CarbonBench/carbonbench/plotting/first_paper/",
+        config.storage.workspace_root / "plotting" / "first_paper",
         tm3_df=tm3_df,
         imgformats=["pdf"],
     )

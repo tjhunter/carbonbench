@@ -8,9 +8,11 @@ from pathlib import Path
 
 from carbonbench_common.config import (
     CarbonBenchConfig,
+    CarbonTrackerPaths,
     ConfigError,
     StorageConfig,
     assemble_config,
+    experiment_run_dir,
     load_config,
     read_toml_config,
 )
@@ -116,6 +118,40 @@ class ConfigAssemblyTests(unittest.TestCase):
         )
 
         assert "unknown_root" in str(error)
+
+    def test_carbontracker_paths_derive_canonical_stores(self) -> None:
+        """Dataset paths are derived consistently from the configured data root."""
+        config = assemble_config(
+            cli_values={
+                "workspace_root": "/example/carbonbench",
+                "data_root": "/example/data",
+            }
+        )
+        paths = CarbonTrackerPaths.from_config(config)
+
+        assert paths.root == Path("/example/data/Carbontracker")
+        assert paths.statistics(grid="latlon5.625", vertical_levels="l10", frequency="6h") == Path(
+            "/example/data/Carbontracker/train/carbontracker_latlon5.625_l10_6h_stats.zarr"
+        )
+        assert paths.observations(grid="latlon5.625", vertical_levels="l10", frequency="6h") == Path(
+            "/example/data/Carbontracker/test/obs_carbontracker_latlon5.625_l10_6h.zarr"
+        )
+
+    def test_experiment_run_dir_preserves_source_hierarchy(self) -> None:
+        """Experiment outputs preserve their source hierarchy under runs_root."""
+        config = assemble_config(
+            cli_values={
+                "workspace_root": "/example/carbonbench",
+                "runs_root": "/example/runs",
+            }
+        )
+
+        run_dir = experiment_run_dir(
+            config,
+            "/checkout/transport_models/carbontracker_lowres/unet/unet_M/train.py",
+        )
+
+        assert run_dir == Path("/example/runs/transport_models/carbontracker_lowres/unet/unet_M")
 
     def test_loaded_config_is_frozen(self) -> None:
         """Loaded configuration cannot be mutated after validation."""

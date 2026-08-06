@@ -9,7 +9,11 @@ import optuna
 import optuna.visualization as vis
 import optuna.visualization.matplotlib as vis_mat
 import pandas as pd
+from carbonbench_common.config import experiment_run_dir, load_config
 from train import MODEL_DIMS, data_kwargs, lit_module_kwargs, main, trainer_kwargs, wrapper_kwargs
+
+CONFIG = load_config()
+OPTUNA_RUN_DIR = experiment_run_dir(CONFIG, __file__)
 
 # ---------------------------
 # Get loss from CSV logs
@@ -76,8 +80,7 @@ def objective(trial: optuna.trial.Trial) -> float:
     # ---------------------------
     # Per-trial logdir
     # ---------------------------
-    run_dir = Path(__file__).resolve().parent
-    trial_logdir = run_dir / f"trial_{trial.number}"
+    trial_logdir = OPTUNA_RUN_DIR / f"trial_{trial.number}"
     if trial_logdir.exists():
         shutil.rmtree(trial_logdir)
     trial_logdir.mkdir(parents=True, exist_ok=True)
@@ -112,7 +115,8 @@ def objective(trial: optuna.trial.Trial) -> float:
 # ---------------------------
 if __name__ == "__main__":
     optuna.logging.set_verbosity(optuna.logging.INFO)  # track progress
-    out_dir = Path(__file__).resolve().parent
+    out_dir = OPTUNA_RUN_DIR
+    out_dir.mkdir(parents=True, exist_ok=True)
     db_path = out_dir / "optuna_study.db"
     storage = f"sqlite:///{db_path}"
 

@@ -8,8 +8,10 @@
 #SBATCH --gres=gpu:A100:1
 #SBATCH --job-name=flowmatching_pred
 #SBATCH --mail-type=END
-#SBATCH -o /Net/Groups/BGI/work_5/CO2_diffusion/carbonbench/data_assimilation/carbontracker_lowres/03_fm_sfno_training/slurm_%A.out
+#SBATCH -o slurm_%A.out
 
+REPO_ROOT="${SLURM_SUBMIT_DIR:-$PWD}"
+cd "${REPO_ROOT}"
 
 source activate neuraltransport
 
@@ -21,21 +23,22 @@ printenv
 echo "TMDIR: $TEMPDIR"
 
 # Paths
-LOCAL_DIR=/scratch/jgross/$SLURM_JOB_ID/Carbontracker/
-REMOTE_DIR=/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker/
+DATA_ROOT="$(uv run python -c 'from carbonbench_common.config import load_config; print(load_config().storage.data_root)')"
+RUNS_ROOT="$(uv run python -c 'from carbonbench_common.config import load_config; print(load_config().storage.runs_root)')"
+CACHE_ROOT="$(uv run python -c 'from carbonbench_common.config import load_config; print(load_config().storage.cache_root)')"
+LOCAL_DIR="${CACHE_ROOT}/slurm/${SLURM_JOB_ID:?}/Carbontracker"
+REMOTE_DIR="${DATA_ROOT}/Carbontracker"
+RUN_DIR="${RUNS_ROOT}/data_assimilation/carbontracker_lowres/03_fm_sfno_training"
+SCRIPT_PATH="${REPO_ROOT}/data_assimilation/carbontracker_lowres/03_fm_sfno_training/train.py"
 
 # --- Scratch setup ---
 # Create a unique local scratch directory per job
-LOCAL_DIR="/scratch/jgross/${SLURM_JOB_ID:?}/Carbontracker"
-REMOTE_DIR="/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker/"
-SUBMIT_DIR="${SLURM_SUBMIT_DIR:?}"
-
-mkdir -p "${LOCAL_DIR}"
+mkdir -p "${LOCAL_DIR}" "${RUN_DIR}"
 
 # Cleanup function to remove scratch even on failure/cancel
 function clean_up {
     echo "Cleaning up local scratch at $(date)"
-    cd "${SUBMIT_DIR}" || exit
+    cd "${REPO_ROOT}" || exit
     rm -rf "${LOCAL_DIR:?}"
     echo "Cleanup done."
     exit
@@ -47,18 +50,15 @@ trap 'clean_up' EXIT
 # Copy data (training and validation)
 for split in train val
 do
-    mkdir -p $LOCAL_DIR/$split
+    mkdir -p "${LOCAL_DIR}/${split}"
     for file in carbontracker_latlon5.625_l10_6h.zarr carbontracker_latlon5.625_l10_6h_stats.zarr 
     do
         echo "Copying $split $file"
-        cp -r $REMOTE_DIR/$split/$file $LOCAL_DIR/$split/$file
+        cp -r "${REMOTE_DIR}/${split}/${file}" "${LOCAL_DIR}/${split}/${file}"
     done
 done
 
-# Define output directory (current dev version)
-OUT_DIR=/Net/Groups/BGI/work_5/CO2_diffusion/carbonbench/data_assimilation/carbontracker_lowres/03_fm_sfno_training
-
 # Run model in prediction-only mode
-srun python3 -u $OUT_DIR/train.py --training_data_root $LOCAL_DIR # --rollout, --ckpt "best", --only_pred 
+srun uv run python -u "${SCRIPT_PATH}" --training_data_root "${LOCAL_DIR}" # --rollout, --ckpt "best", --only_pred
 
 echo "Finished run at: $(date)"

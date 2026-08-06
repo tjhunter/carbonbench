@@ -7,6 +7,7 @@ import pandas as pd
 import seaborn as sns
 import xarray as xr
 
+from carbonbench_common.config import load_config
 from neural_transport.tools.conversion import *
 
 mpl_rc_params = {
@@ -158,7 +159,7 @@ if __name__ == "__main__":
     parser.add_argument("--metadata_path", type=str, required=True)
     parser.add_argument("--compare_path", type=str, required=True)
     parser.add_argument("--obspred_path", type=str, required=True)
-    parser.add_argument("--out_dir", type=str, required=True)
+    parser.add_argument("--out_dir", type=str, default=str(load_config().storage.workspace_root / "plotting" / "first_paper"))
     args = parser.parse_args()
 
     obspreds = xr.open_zarr(args.obspred_path)

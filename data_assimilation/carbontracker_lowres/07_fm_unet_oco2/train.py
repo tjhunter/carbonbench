@@ -31,6 +31,11 @@ import pytorch_lightning as pl
 # torch
 import torch
 import xarray as xr
+from carbonbench_common.config import (
+    CarbonTrackerPaths,
+    experiment_run_dir,
+    load_config,
+)
 from neural_transport.datasets.grids import (
     LATLON_PROTOTYPE_COORDS,
     VERTICAL_LAYERS_PROTOTYPE_COORDS,
@@ -43,9 +48,11 @@ from neural_transport.training import train_and_eval_rollout, train_and_eval_sin
 torch.set_float32_matmul_precision("high")
 pl.seed_everything(42)
 
-DEFAULT_TRAINING_DATA_ROOT = "/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker"
-DEFAULT_MASKING_DATA_ROOT = "/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/OCO2MIP_OCO2"
-DEFAULT_FORECAST_DATA_ROOT = DEFAULT_TRAINING_DATA_ROOT + "/test"
+CONFIG = load_config()
+CARBONTRACKER_PATHS = CarbonTrackerPaths.from_config(CONFIG)
+DEFAULT_TRAINING_DATA_ROOT = CONFIG.storage.data_root / "Carbontracker"
+DEFAULT_MASKING_DATA_ROOT = CONFIG.storage.data_root / "OCO2MIP_OCO2"
+DEFAULT_FORECAST_DATA_ROOT = CARBONTRACKER_PATHS.test_root
 
 TARGET_VARS = ["co2massmix"]
 # Uncomment for conditional Flow Matching
@@ -90,7 +97,9 @@ cos_lat = np.cos(np.radians(lat))[:, None, None].repeat(len(lon), axis=1).reshap
 cos_lat = cos_lat / np.mean(cos_lat)
 
 ds_stats = xr.open_zarr(
-    f"{DEFAULT_TRAINING_DATA_ROOT}/train/carbontracker_{grid}_{vertical_levels}_{freq}_stats.zarr"
+    CARBONTRACKER_PATHS.statistics(
+        grid=grid, vertical_levels=vertical_levels, frequency=freq
+    )
 ).compute()
 
 METRIC_WEIGHTS = {f"{k}_delta": cos_lat for k in ["co2massmix"]}
@@ -177,7 +186,7 @@ BATCH_SIZE_TRAIN = 64
 BATCH_SIZE_PRED = 32
 
 data_kwargs = dict(
-    data_path=DEFAULT_TRAINING_DATA_ROOT,
+    data_path=str(DEFAULT_TRAINING_DATA_ROOT),
     dataset="carbontracker",
     grid=grid,
     vertical_levels=vertical_levels,
@@ -208,12 +217,10 @@ data_kwargs = dict(
     compute=False,
 )
 
-data_path_forecast = Path(
-    DEFAULT_FORECAST_DATA_ROOT
-)
+data_path_forecast = DEFAULT_FORECAST_DATA_ROOT
 
 generate_data_kwargs = dict(
-    data_path=DEFAULT_MASKING_DATA_ROOT,
+    data_path=str(DEFAULT_MASKING_DATA_ROOT),
     dataset="mip_oco2",
     grid=grid,
     vertical_levels=vertical_levels,
@@ -239,7 +246,7 @@ generate_kwargs_nested = dict(
         avg_over_levels=False,
     ),
     data=dict(
-        data_path_generate=DEFAULT_MASKING_DATA_ROOT + "/train",
+        data_path_generate=str(DEFAULT_MASKING_DATA_ROOT / "train"),
         generate_data_kwargs=generate_data_kwargs,
     ),
     mask=dict(
@@ -287,7 +294,10 @@ rollout_trainer_kwargs = dict(
     ),
 )
 
-obs_compare_path = f"{DEFAULT_FORECAST_DATA_ROOT}/obs_carbontracker_{grid}_{vertical_levels}_{freq}.zarr"
+DEFAULT_OBSERVATION_PATH = CARBONTRACKER_PATHS.observations(
+    grid=grid, vertical_levels=vertical_levels, frequency=freq
+)
+obs_compare_path = str(DEFAULT_OBSERVATION_PATH)
 
 def flatten_dict(d: dict) -> dict:
     """Flattens top-level dictionary values into a single dictionary."""
@@ -306,18 +316,18 @@ def main(
         forecast_data_root: str|None = None,
         ) -> None:
     """Main function to run the training or rollout evaluation."""
-    run_dir = Path(__file__).resolve().parent
+    run_dir = experiment_run_dir(CONFIG, __file__)
 
     generate_kwargs = flatten_dict(generate_kwargs_nested)
 
     if training_data_root is not None:
         data_kwargs["data_path"] = training_data_root
     if masking_data_root is not None:
-        generate_kwargs["data_path_generate"] = masking_data_root + "/train"
+        generate_kwargs["data_path_generate"] = str(Path(masking_data_root) / "train")
         generate_data_kwargs["data_path"] = masking_data_root
     if forecast_data_root is not None:
         data_path_forecast = Path(forecast_data_root)
-        obs_compare_path = f"{forecast_data_root}/obs_carbontracker_{grid}_{vertical_levels}_{freq}.zarr"
+        obs_compare_path = str(data_path_forecast / DEFAULT_OBSERVATION_PATH.name)
 
     if rollout:
         train_and_eval_rollout(
@@ -384,9 +394,3 @@ if __name__ == "__main__":
         masking_data_root=args.masking_data_root,
         forecast_data_root=args.forecast_data_root,
     )
-
-# execute via:
-# CUDA_VISIBLE_DEVICES=7 python3 -u
-# /Net/Groups/BGI/work_5/CO2_diffusion/carbonbench/data_assimilation/carbontracker_lowres/07_fm_unet_oco2/train.py
-# or:
-# sbatch {path}/train.slurm (check: squeue -u <username>)

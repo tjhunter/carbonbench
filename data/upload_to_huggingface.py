@@ -10,10 +10,21 @@ import zipfile
 from pathlib import Path
 
 import zarr
+from carbonbench_common.config import CarbonTrackerPaths, load_config
 from huggingface_hub import HfApi
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+
+def _default_zarr_path() -> Path:
+    """Return the configured default CarbonTracker training store."""
+    return CarbonTrackerPaths.from_config(load_config()).dataset(
+        "train",
+        grid="latlon5.625",
+        vertical_levels="l10",
+        frequency="6h",
+    )
 
 
 def _validate_token():
@@ -199,7 +210,7 @@ def upload_zarr_to_huggingface(
 
 
 def main(
-    zarr_path: str = "data/Carbontracker/train/carbontracker_latlon5.625_l10_6h.zarr",
+    zarr_path: str | Path | None = None,
     repo_id: str = "vitusbenson/carbonbench",
     target_path: str = None,
     overwrite: bool = True,
@@ -209,20 +220,23 @@ def main(
     Main function to upload zarr dataset to HuggingFace.
 
     Args:
-        zarr_path (str): Path to the local zarr directory
+        zarr_path (str): Path to the local zarr directory. Defaults to the configured data root.
         repo_id (str): HuggingFace repository ID (format: username/repo-name)
         target_path (str): Path in the repo where file will be uploaded. If None, auto-generated
         overwrite (bool): Whether to overwrite existing files
         cleanup_local (bool): Whether to remove local archive after upload
     """
+    zarr_path = Path(zarr_path) if zarr_path is not None else _default_zarr_path()
+
     # Auto-generate target path if not provided
     if target_path is None:
-        zarr_name = Path(zarr_path).name
-        if "train" in zarr_path:
+        zarr_name = zarr_path.name
+        zarr_path_string = str(zarr_path)
+        if "train" in zarr_path_string:
             target_path = f"data/train/{zarr_name}.zip"
-        elif "test" in zarr_path:
+        elif "test" in zarr_path_string:
             target_path = f"data/test/{zarr_name}.zip"
-        elif "val" in zarr_path:
+        elif "val" in zarr_path_string:
             target_path = f"data/val/{zarr_name}.zip"
         else:
             target_path = f"data/{zarr_name}.zip"
@@ -247,7 +261,7 @@ def parse_args():
     parser.add_argument(
         "--zarr-path",
         type=str,
-        default="data/Carbontracker/train/carbontracker_latlon5.625_l10_6h.zarr",
+        default=str(_default_zarr_path()),
         help="Path to the local zarr directory to upload",
     )
 

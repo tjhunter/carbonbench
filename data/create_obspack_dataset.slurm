@@ -7,7 +7,10 @@
 #SBATCH --mem=240000
 #SBATCH --job-name=obspack_create_dataset
 #SBATCH --mail-type=END
-#SBATCH -o /Net/Groups/BGI/work_5/CO2_diffusion/carbonbench/data/Obspack_create_dataset_%A.out
+#SBATCH -o Obspack_create_dataset_%A.out
+
+REPO_ROOT="${SLURM_SUBMIT_DIR:-$PWD}"
+cd "${REPO_ROOT}"
 
 source activate neuraltransport
 
@@ -18,14 +21,15 @@ echo "Starting Obspack dataset creation job at $(date)"
 printenv
 
 # Set variables
-SAVE_DIR="/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/"
+DATA_ROOT="$(uv run python -c 'from carbonbench_common.config import load_config; print(load_config().storage.data_root)')"
+SAVE_DIR="${DATA_ROOT}"
 FREQ="6h"
 echo "Frequency: $FREQ"
 
-SCRIPT_DIR=/Net/Groups/BGI/work_5/CO2_diffusion/carbonbench/data
+SCRIPT_DIR="${REPO_ROOT}/data"
 
 # Run the pipeline
-srun python3 -u  $SCRIPT_DIR/create_obspack_dataset.py \
+srun uv run python -u "${SCRIPT_DIR}/create_obspack_dataset.py" \
     --save_dir "$SAVE_DIR" \
     --freq "$FREQ"
 

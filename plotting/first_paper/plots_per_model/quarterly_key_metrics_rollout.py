@@ -6,6 +6,7 @@ import numpy as np
 import seaborn as sns
 import xarray as xr
 
+from carbonbench_common.config import load_config
 from neural_transport.inference.analyse import freq_mean
 from neural_transport.inference.plot_results import (
     METRIC_LABELS,
@@ -196,7 +197,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--target_path", type=str, required=True)
     parser.add_argument("--pred_path", type=str, required=True)
-    parser.add_argument("--out_dir", type=str, required=True)
+    parser.add_argument("--out_dir", type=str, default=str(load_config().storage.workspace_root / "plotting" / "first_paper"))
     args = parser.parse_args()
 
     plot_quarterly_key_metrics_for_model(

@@ -9,6 +9,7 @@ import seaborn as sns
 import xarray as xr
 import xrft
 
+from carbonbench_common.config import load_config
 from neural_transport.inference.plot_results import get_pred_targ_from_varname
 from neural_transport.tools.conversion import *
 from neural_transport.training.train import load_pred_targ
@@ -241,7 +242,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--target_path", type=str, required=True)
     parser.add_argument("--pred_path", type=str, required=True)
-    parser.add_argument("--out_dir", type=str, required=True)
+    parser.add_argument("--out_dir", type=str, default=str(load_config().storage.workspace_root / "plotting" / "first_paper"))
     args = parser.parse_args()
 
     plot_massconserve_per_model(

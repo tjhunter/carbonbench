@@ -20,13 +20,32 @@
     <img src="https://img.shields.io/badge/arXiv-2408.11032-b31b1b.svg" alt="ArXiv">
 </a>
 
+## Configure local storage
+
+Copy the example configuration and set `workspace_root` once:
+
+```bash
+cp carbonbench.example.toml carbonbench.local.toml
+```
+
+`carbonbench.local.toml` is ignored by Git. With only `workspace_root` set,
+prepared data uses that directory, experiment outputs use
+`workspace_root/runs`, and caches use `workspace_root/cache`. These locations
+can be overridden independently with `data_root`, `runs_root`, and
+`cache_root`. You can also select a different file with
+`CARBONBENCH_CONFIG=/path/to/config.toml` or use the corresponding
+`CARBONBENCH_*_ROOT` environment variables.
+
 ## Downloading CarbonBench from Huggingface
 
-You can download a standard version of CarbonBench from huggingface:
+You can download a standard version of CarbonBench from Hugging Face into the
+configured `data_root`:
 
+```bash
+uv run python data/download_from_huggingface.py --download-all
 ```
-uv run python data/download_from_huggingface.py --download-all --local-dir path_to_store_data
-```
+
+`--local-dir` remains available as a one-off override.
 
 > Then you should continue with preparing the ObsPack data - this you can unfortunately not download from Huggingface for licensing reasons.
 
@@ -36,19 +55,19 @@ The scripts under [`data/`](data/) can download and pre-process the CarbonTracke
 
 ### CarbonBench LowRes
 ```
-uv run python data/create_carbontracker_dataset.py --save_dir path_to_store_data --gridname "latlon5.625" --vertical_levels "l10" --freq "6h"
+uv run python data/create_carbontracker_dataset.py --gridname "latlon5.625" --vertical_levels "l10" --freq "6h"
 ```
 ### CarbonBench MidRes
 ```
-uv run python data/create_carbontracker_dataset.py --save_dir path_to_store_data --gridname "latlon2.8125" --vertical_levels "l20" --freq "6h"
+uv run python data/create_carbontracker_dataset.py --gridname "latlon2.8125" --vertical_levels "l20" --freq "6h"
 ```
 ### CarbonBench OrigRes
 ```
-uv run python data/create_carbontracker_dataset.py --save_dir path_to_store_data --gridname "latlon2x3" --vertical_levels "l34" --freq "3h"
+uv run python data/create_carbontracker_dataset.py --gridname "latlon2x3" --vertical_levels "l34" --freq "3h"
 ```
 ### Prepare ObsPack Evaluation Data
 ```
-uv run python data/create_obspack_dataset.py --save_dir path_to_store_data --freq "3h"
+uv run python data/create_obspack_dataset.py --freq "3h"
 ```
 
 >>> Before running these scripts, make sure that you have enough disk space (>>1TB) and enough memory on your machine (> 250GB)
@@ -60,16 +79,18 @@ Models can be trained with the python scripts under [`transport_models`](transpo
 The scripts have all the same structure and are called as follows:
 
 ```
-python transport_models/carbontracker_lowres/swintransformer/swintransformer_S_p1w4_tsaf_specloss_long/train.py --data_path path_to_the_data
+uv run python transport_models/carbontracker_lowres/swintransformer/swintransformer_S_p1w4_tsaf_specloss_long/train.py
 ```
 
 The additional flag `--rollout` initiates the n-step-ahead training schedule which should only be run after the 1-step training is completed.
 
 The additional flag `--only_pred` runs only a forward run and evaluation and plotting routines for the best available checkpoint. 
 
-The parent directory of each script is used as root for the experiments to be stored in. If running the scripts twice (once without and once with `--rollout`), the resulting folder structure should look like this:
+The source hierarchy is preserved beneath the configured `runs_root`. If
+running a script twice (once without and once with `--rollout`), the resulting
+folder structure should look like this:
 ```
-transport_models/dataset/model/experiment
+<runs_root>/transport_models/dataset/model/experiment
 ├── singlestep   		# 1-step-ahead training
 |  ├── checkpoints      # model weights
 |  |  ├── best.ckpt 	# best checkpoint according to validation loss
@@ -125,6 +146,8 @@ Current Limitations:
 - The transition from artificial 3D observational data to satellite-based 2D observational data leads to a significant performance drop, which is an open challenge.
 
 ## Installation
+
+CarbonBench requires Python 3.12 or newer.
 
 Check out [NeuralTransport](https://github.com/vitusbenson/neural_transport) as a sibling directory named `neural_transport`:
 

@@ -7,7 +7,7 @@
 #SBATCH --mem=8000
 #SBATCH --job-name=OCO2MIP_download
 #SBATCH --mail-type=END,FAIL
-#SBATCH -o /Net/Groups/BGI/work_5/CO2_diffusion/carbonbench/data/OCO2MIP_download_%A.out
+#SBATCH -o OCO2MIP_download_%A.out
 
 # ================================
 # OCO2MIP Input Data Download Script
@@ -22,10 +22,15 @@
 # ================================
 
 set -euo pipefail
+
+REPO_ROOT="${SLURM_SUBMIT_DIR:-$PWD}"
+cd "${REPO_ROOT}"
+DATA_ROOT="$(uv run python -c 'from carbonbench_common.config import load_config; print(load_config().storage.data_root)')"
+
 echo "Starting OCO2MIP download job at $(date)"
 
 # -------- Configuration --------
-BASE_DIR=/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/OCO2MIP
+BASE_DIR="${DATA_ROOT}/OCO2MIP"
 mkdir -p "${BASE_DIR}"/{OCO2,OCO3,TCCON,ObsPack}
 
 download_file() {

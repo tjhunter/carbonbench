@@ -1,13 +1,17 @@
 #!usr/bin/python
 
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 import pytorch_lightning as pl
 import torch
 import xarray as xr
 from pytorch_lightning.profilers import AdvancedProfiler
+
+from carbonbench_common.config import (
+    CarbonTrackerPaths,
+    experiment_run_dir,
+    load_config,
+)
 
 from neural_transport.datasets.grids import (
     LATLON_PROTOTYPE_COORDS,
@@ -44,6 +48,25 @@ grid = "latlon5.625"
 vertical_levels = "l10"
 freq = "6h"
 
+config = load_config()
+carbontracker_paths = CarbonTrackerPaths.from_config(config)
+stats_path = str(
+    carbontracker_paths.statistics(
+        grid=grid,
+        vertical_levels=vertical_levels,
+        frequency=freq,
+    )
+)
+carbontracker_data_path = str(carbontracker_paths.root)
+data_path_forecast = carbontracker_paths.test_root
+obs_compare_path = str(
+    carbontracker_paths.observations(
+        grid=grid,
+        vertical_levels=vertical_levels,
+        frequency=freq,
+    )
+)
+
 nlev = len(VERTICAL_LAYERS_PROTOTYPE_COORDS[vertical_levels]["level"])
 
 FORCING_VARS = FORCING_VARS_2D + FORCING_VARS_3D
@@ -57,9 +80,7 @@ lon = LATLON_PROTOTYPE_COORDS[grid]["lon"]
 cos_lat = np.cos(np.radians(lat))[:, None, None].repeat(len(lon), axis=1).reshape(-1, 1)
 cos_lat = cos_lat / np.mean(cos_lat)
 
-ds_stats = xr.open_zarr(
-    f"/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker/train/carbontracker_{grid}_{vertical_levels}_{freq}_stats.zarr"
-).compute()
+ds_stats = xr.open_zarr(stats_path).compute()
 
 inv_std = {
     k: 1
@@ -144,7 +165,7 @@ BATCH_SIZE_TRAIN = 64
 BATCH_SIZE_PRED = 32
 
 data_kwargs = dict(
-    data_path="/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker",
+    data_path=carbontracker_data_path,
     dataset="carbontracker",
     grid=grid,
     vertical_levels=vertical_levels,
@@ -176,11 +197,6 @@ data_kwargs = dict(
     # time_interval=["1990-01-01", "2014-12-31"],
 )
 
-data_path_forecast = Path(
-    "/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker/test/"
-)
-
-
 trainer_kwargs = dict(
     max_steps=10000,
     accelerator="gpu",
@@ -211,11 +227,9 @@ rollout_trainer_kwargs = dict(
     ),
 )
 
-obs_compare_path = f"/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker/test/obs_carbontracker_{grid}_{vertical_levels}_{freq}.zarr"
-
 
 def main(rollout=False, train=True, ckpt="last", data_path=None):
-    run_dir = Path(__file__).resolve().parent
+    run_dir = experiment_run_dir(config, __file__)
 
     if data_path is not None:
         data_kwargs["data_path"] = data_path

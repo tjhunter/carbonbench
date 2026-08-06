@@ -8,7 +8,10 @@
 #SBATCH --gres=gpu:A100:1
 #SBATCH --job-name=flowmatching
 #SBATCH --mail-type=END
-#SBATCH -o /Net/Groups/BGI/work_5/CO2_diffusion/carbonbench/data_assimilation/carbontracker_midres/01_fm_unet_training_baseline/slurm_%A.out
+#SBATCH -o slurm_%A.out
+
+REPO_ROOT="${SLURM_SUBMIT_DIR:-$PWD}"
+cd "${REPO_ROOT}"
 
 # --- Environment setup ---
 source activate neuraltransport
@@ -19,18 +22,23 @@ echo "Starting run at: $(date)"
 printenv
 echo "TMDIR: $TEMPDIR"
 
+DATA_ROOT="$(uv run python -c 'from carbonbench_common.config import load_config; print(load_config().storage.data_root)')"
+RUNS_ROOT="$(uv run python -c 'from carbonbench_common.config import load_config; print(load_config().storage.runs_root)')"
+CACHE_ROOT="$(uv run python -c 'from carbonbench_common.config import load_config; print(load_config().storage.cache_root)')"
+RUN_DIR="${RUNS_ROOT}/data_assimilation/carbontracker_midres/01_fm_unet_training_baseline"
+SCRIPT_PATH="${REPO_ROOT}/data_assimilation/carbontracker_midres/01_fm_unet_training_baseline/train.py"
+
 # --- Scratch setup ---
 # Create a unique local scratch directory per job
-LOCAL_DIR="/scratch/jgross/${SLURM_JOB_ID:?}/Carbontracker"
-REMOTE_DIR="/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker/"
-SUBMIT_DIR="${SLURM_SUBMIT_DIR:?}"
+LOCAL_DIR="${CACHE_ROOT}/slurm/${SLURM_JOB_ID:?}/Carbontracker"
+REMOTE_DIR="${DATA_ROOT}/Carbontracker"
 
-mkdir -p "${LOCAL_DIR}"
+mkdir -p "${LOCAL_DIR}" "${RUN_DIR}"
 
 # Cleanup function to remove scratch even on failure/cancel
 function clean_up {
     echo "Cleaning up local scratch at $(date)"
-    cd "${SUBMIT_DIR}" || exit
+    cd "${REPO_ROOT}" || exit
     rm -rf "${LOCAL_DIR:?}"
     echo "Cleanup done."
     exit
@@ -51,4 +59,4 @@ do
 done
 
 # --- Run flow matching training ---
-srun python3 -u /Net/Groups/BGI/work_5/CO2_diffusion/carbonbench/data_assimilation/carbontracker_midres/01_fm_unet_training_baseline/train.py --data_path "${LOCAL_DIR}" # --rollout --only_pred --ckpt "best"
+srun uv run python -u "${SCRIPT_PATH}" --data_path "${LOCAL_DIR}" # --rollout --only_pred --ckpt "best"

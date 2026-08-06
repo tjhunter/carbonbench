@@ -1,7 +1,5 @@
 #!usr/bin/python
 
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 import pytorch_lightning as pl
@@ -9,6 +7,11 @@ import torch
 import xarray as xr
 from pytorch_lightning.profilers import AdvancedProfiler
 
+from carbonbench_common.config import (
+    CarbonTrackerPaths,
+    experiment_run_dir,
+    load_config,
+)
 from neural_transport.datasets.grids import (
     LATLON_PROTOTYPE_COORDS,
     VERTICAL_LAYERS_PROTOTYPE_COORDS,
@@ -44,6 +47,9 @@ grid = "latlon5.625"
 vertical_levels = "l10"
 freq = "6h"
 
+config = load_config()
+paths = CarbonTrackerPaths.from_config(config)
+
 nlev = len(VERTICAL_LAYERS_PROTOTYPE_COORDS[vertical_levels]["level"])
 
 FORCING_VARS = FORCING_VARS_2D + FORCING_VARS_3D
@@ -57,7 +63,7 @@ cos_lat = np.cos(np.radians(lat))[:, None, None].repeat(len(lon), axis=1).reshap
 cos_lat = cos_lat / np.mean(cos_lat)
 
 ds_stats = xr.open_zarr(
-    f"/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker/train/carbontracker_{grid}_{vertical_levels}_{freq}_stats.zarr"
+    paths.statistics(grid=grid, vertical_levels=vertical_levels, frequency=freq)
 ).compute()
 
 inv_std = {
@@ -147,7 +153,7 @@ BATCH_SIZE_TRAIN = 64
 BATCH_SIZE_PRED = 32
 
 data_kwargs = dict(
-    data_path="/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker",
+    data_path=str(paths.root),
     dataset="carbontracker",
     grid=grid,
     vertical_levels=vertical_levels,
@@ -179,9 +185,7 @@ data_kwargs = dict(
     # time_interval=["1990-01-01", "2014-12-31"],
 )
 
-data_path_forecast = Path(
-    "/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker/test/"
-)
+data_path_forecast = paths.test_root
 
 
 trainer_kwargs = dict(
@@ -214,11 +218,13 @@ rollout_trainer_kwargs = dict(
     ),
 )
 
-obs_compare_path = f"/Net/Groups/BGI/tscratch/vbenson/graph_tm/data/Carbontracker/test/obs_carbontracker_{grid}_{vertical_levels}_{freq}.zarr"
+obs_compare_path = str(
+    paths.observations(grid=grid, vertical_levels=vertical_levels, frequency=freq)
+)
 
 
 def main(rollout=False, train=True, ckpt="last", data_path=None):
-    run_dir = Path(__file__).resolve().parent
+    run_dir = experiment_run_dir(config, __file__)
 
     if data_path is not None:
         data_kwargs["data_path"] = data_path
