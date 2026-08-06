@@ -3,10 +3,19 @@ name = "carbonbench"
 version = "0.1.0"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["neural-transport"]
+dependencies = [
+    "carbonbench-common",
+    "neural-transport",
+]
 
 [tool.uv.sources]
 neural-transport = { path = "../neural_transport", editable = true }
+carbonbench-common = { workspace = true }
+
+[tool.uv.workspace]
+members = [
+    "carbonbench/common",
+]
 
 [tool.ruff]
 show-fixes = true
@@ -146,9 +155,15 @@ exclude = ["demos/"]
 plugins = "numpy.typing.mypy_plugin"
 check_untyped_defs = true
 
+[tool.pyrefly]
+project-includes = ["carbonbench/common/src"]
+disable-project-excludes-heuristics = true
+
 [dependency-groups]
 dev = [
     "marimo>=0.23.16",
+    "pyrefly>=1.2.0",
+    "ruff>=0.16.1",
     "watchdog>=6.0.0",
 ]
 

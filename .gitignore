@@ -122,6 +122,9 @@ celerybeat.pid
 # SageMath parsed files
 *.sage.py
 
+# Local CarbonBench configuration
+carbonbench.local.toml
+
 # Environments
 .env
 .venv

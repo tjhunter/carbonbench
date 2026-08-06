@@ -1,0 +1,21 @@
+# CarbonBench local storage configuration.
+#
+# Copy this file to `carbonbench.local.toml` in the repository root, or point
+# CARBONBENCH_CONFIG at it. The local filename is ignored by Git.
+#
+# Relative paths are resolved relative to this TOML file. Environment variables
+# and explicit CLI overrides take precedence over values in this file.
+
+[storage]
+# Required. Initially this single path can contain prepared datasets as well as
+# generated runs and caches.
+workspace_root = "/path/to/carbonbench-workspace"
+
+# Optional overrides. With only workspace_root configured, these resolve to:
+#   data_root  = workspace_root
+#   runs_root  = workspace_root / "runs"
+#   cache_root = workspace_root / "cache"
+#
+# data_root = "/path/to/prepared-data"
+# runs_root = "/path/to/experiment-runs"
+# cache_root = "/path/to/cache"
