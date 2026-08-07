@@ -156,9 +156,7 @@ BATCH_SIZE_TRAIN = 24  # 64
 BATCH_SIZE_PRED = 12  # 32
 
 # torch_harmonics spectral loss registers float64 buffers unsupported by MPS.
-MPS_COMPATIBLE = (
-    lit_module_kwargs["loss_kwargs"].get("spectral_power_weight", 0.0) == 0.0
-)
+MPS_COMPATIBLE = False
 compute_target = resolve_compute_target(
     cuda_devices=CUDA_DEVICES,
     allow_mps=MPS_COMPATIBLE,

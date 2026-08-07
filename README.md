@@ -94,7 +94,20 @@ uv run python transport_models/carbontracker_lowres/swintransformer/swintransfor
 
 The additional flag `--rollout` initiates the n-step-ahead training schedule which should only be run after the 1-step training is completed.
 
-The additional flag `--only_pred` runs only a forward run and evaluation and plotting routines for the best available checkpoint. 
+The additional flag `--only_pred` runs only a forward run and evaluation and plotting routines for the best available checkpoint.
+
+### Apple Silicon acceleration
+
+The dedicated SwinTransformer training scripts and tutorial probe MPS first,
+then CUDA, and finally CPU. MPS and CPU use one device; multi-device CUDA keeps
+the existing DDP strategy. Training and post-training inference always use the
+same resolved backend.
+
+SwinTransformer recipes with spectral-power loss preserve that objective by
+skipping MPS and falling back to CUDA or CPU. Their `torch_harmonics` transform
+uses float64 buffers, which MPS does not support. Non-spectral SwinTransformer
+training and released-checkpoint inference can use MPS. Other model families
+are unchanged.
 
 The source hierarchy is preserved beneath the configured `runs_root`. If
 running a script twice (once without and once with `--rollout`), the resulting
