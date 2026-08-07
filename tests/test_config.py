@@ -3,6 +3,7 @@
 import tempfile
 import unittest
 from collections.abc import Callable
+from contextlib import chdir
 from dataclasses import FrozenInstanceError
 from pathlib import Path
 
@@ -80,6 +81,22 @@ class ConfigAssemblyTests(unittest.TestCase):
             assert config.storage.workspace_root == directory / "workspace"
             assert config.storage.data_root == directory / "workspace"
             assert config.storage.runs_root == directory / "outputs"
+
+    def test_load_config_finds_project_config_from_subdirectory(self) -> None:
+        """The public loader finds carbonbench.toml in a project parent."""
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            project_directory = Path(temporary_directory)
+            (project_directory / "carbonbench.toml").write_text(
+                '[storage]\nworkspace_root = "workspace"\n',
+                encoding="utf-8",
+            )
+            nested_directory = project_directory / "data"
+            nested_directory.mkdir()
+
+            with chdir(nested_directory):
+                config = load_config(environ={})
+
+            assert config.storage.workspace_root == project_directory / "workspace"
 
     def test_load_config_applies_environment_over_toml(self) -> None:
         """The public loader applies environment values after TOML values."""

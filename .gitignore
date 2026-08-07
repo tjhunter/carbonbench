@@ -123,6 +123,7 @@ celerybeat.pid
 *.sage.py
 
 # Local CarbonBench configuration
+carbonbench.toml
 carbonbench.local.toml
 
 # Environments

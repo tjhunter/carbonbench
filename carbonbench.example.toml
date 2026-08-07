@@ -1,6 +1,6 @@
 # CarbonBench local storage configuration.
 #
-# Copy this file to `carbonbench.local.toml` in the repository root, or point
+# Copy this file to `carbonbench.toml` in the repository root, or point
 # CARBONBENCH_CONFIG at it. The local filename is ignored by Git.
 #
 # Relative paths are resolved relative to this TOML file. Environment variables

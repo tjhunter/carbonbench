@@ -25,12 +25,13 @@
 Copy the example configuration and set `workspace_root` once:
 
 ```bash
-cp carbonbench.example.toml carbonbench.local.toml
+cp carbonbench.example.toml carbonbench.toml
 ```
 
-`carbonbench.local.toml` is ignored by Git. With only `workspace_root` set,
-prepared data uses that directory, experiment outputs use
-`workspace_root/runs`, and caches use `workspace_root/cache`. These locations
+`carbonbench.toml` is ignored by Git and is discovered from the current
+working directory or any parent directory. With only `workspace_root` set,
+prepared data uses that directory, experiment outputs use `workspace_root/runs`,
+and caches use `workspace_root/cache`. These locations
 can be overridden independently with `data_root`, `runs_root`, and
 `cache_root`. You can also select a different file with
 `CARBONBENCH_CONFIG=/path/to/config.toml` or use the corresponding
@@ -66,9 +67,18 @@ uv run python data/create_carbontracker_dataset.py --gridname "latlon2.8125" --v
 uv run python data/create_carbontracker_dataset.py --gridname "latlon2x3" --vertical_levels "l34" --freq "3h"
 ```
 ### Prepare ObsPack Evaluation Data
+
+ObsPack requires submitting its download form manually. Copy the temporary
+archive URL returned by the form and pass it to the preparation script:
+
+```bash
+uv run python data/create_obspack_dataset.py \
+  --freq "6h" \
+  --obspack-url "<temporary-obspack-archive-url>"
 ```
-uv run python data/create_obspack_dataset.py --freq "3h"
-```
+
+For Slurm, export the URL as `OBSPACK_URL` before submitting
+`data/create_obspack_dataset.slurm`.
 
 >>> Before running these scripts, make sure that you have enough disk space (>>1TB) and enough memory on your machine (> 250GB)
 

@@ -10,7 +10,7 @@ from typing import TypedDict, cast
 
 from carbonbench_common.config.model import CarbonBenchConfig, StorageConfig
 
-DEFAULT_LOCAL_CONFIG_FILENAME = "carbonbench.local.toml"
+DEFAULT_LOCAL_CONFIG_FILENAME = "carbonbench.toml"
 CONFIG_PATH_ENVIRONMENT_VARIABLE = "CARBONBENCH_CONFIG"
 
 _ENVIRONMENT_KEYS = {
@@ -120,8 +120,8 @@ def assemble_config(
     workspace_value = merged.get("workspace_root")
     if workspace_value is None:
         message = (
-            "workspace_root is required; set it in [storage], set "
-            "CARBONBENCH_WORKSPACE_ROOT, or pass a command-line override"
+            "workspace_root is required; set it in [storage] in carbonbench.toml, "
+            "set CARBONBENCH_WORKSPACE_ROOT, or pass a command-line override"
         )
         raise ConfigError(message)
 
@@ -161,7 +161,7 @@ def load_config(
 
     1. ``config_path`` passed explicitly;
     2. ``CARBONBENCH_CONFIG``;
-    3. ``carbonbench.local.toml`` in the working directory, when it exists.
+    3. the nearest ``carbonbench.toml`` from the working directory upward.
 
     Storage values use the precedence TOML < environment < CLI. Loading has no
     filesystem side effects beyond reading the selected TOML file.
@@ -193,10 +193,15 @@ def _select_config_path(
             raise ConfigError(message)
         return _normalize_config_file_path(environment_path)
 
-    local_config_path = Path.cwd() / DEFAULT_LOCAL_CONFIG_FILENAME
-    if local_config_path.is_file():
-        return local_config_path
+    return _find_default_config_path()
 
+
+def _find_default_config_path() -> Path | None:
+    working_directory = Path.cwd()
+    for directory in (working_directory, *working_directory.parents):
+        config_path = directory / DEFAULT_LOCAL_CONFIG_FILENAME
+        if config_path.is_file():
+            return config_path
     return None
 
 
