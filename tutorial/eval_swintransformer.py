@@ -10,6 +10,7 @@ with app.setup:
     import matplotlib.pyplot as plt
     import torch
     import xarray as xr
+    from carbonbench_common.compute import resolve_compute_target
     from carbonbench_common.config import CarbonTrackerPaths, load_config
     from neural_transport.litmodule import NeuralTransport
     from neural_transport.training.train import load_dataset
@@ -51,9 +52,11 @@ def _():
         frequency=frequency,
     )
     checkpoint_path = config.storage.data_root / "weights" / "carbontracker_lowres" / "swintransformer.ckpt"
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    compute_target = resolve_compute_target(cuda_devices=1)
+    device = torch.device(compute_target.inference_device)
     return (
         carbontracker_paths,
+        compute_target,
         checkpoint_path,
         config,
         device,
@@ -65,7 +68,7 @@ def _():
 
 
 @app.cell
-def _(checkpoint_path, config, device, test_dataset_path):
+def _(checkpoint_path, compute_target, config, device, test_dataset_path):
     _missing_paths = [_path for _path in (test_dataset_path, checkpoint_path) if not _path.exists()]
     _missing_items = "\n".join(f"- `{_path}`" for _path in _missing_paths)
     mo.stop(
@@ -95,6 +98,7 @@ def _(checkpoint_path, config, device, test_dataset_path):
         | Data root | `{config.storage.data_root}` |
         | Test dataset | `{test_dataset_path}` |
         | Checkpoint | `{checkpoint_path}` |
+        | Compute backend | `{compute_target.backend}` |
         | Torch device | `{device}` |
         """
     )
@@ -231,8 +235,9 @@ def _():
     mo.md(r"""
     ## Load the trained model and CarbonDataset
 
-    The model is loaded on CPU first and then moved to CUDA when a CUDA device
-    is available. CPU execution is supported for exploration but will be slower.
+    The model is loaded on CPU first and then moved to a working MPS backend,
+    CUDA device, or CPU in that order. CPU execution is supported for
+    exploration but will be slower.
 
     The released checkpoint is loaded with trusted legacy deserialization because
     it contains objects that are not supported by PyTorch's weights-only loader.

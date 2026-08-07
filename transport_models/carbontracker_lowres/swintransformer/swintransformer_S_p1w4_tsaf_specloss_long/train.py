@@ -9,6 +9,7 @@ import torch
 import xarray as xr
 from pytorch_lightning.profilers import AdvancedProfiler
 
+from carbonbench_common.compute import resolve_compute_target
 from carbonbench_common.config import (
     CarbonTrackerPaths,
     experiment_run_dir,
@@ -154,9 +155,19 @@ lit_module_kwargs = dict(
     ),
 )
 
-N_GPUS = 1
+CUDA_DEVICES = 1
 BATCH_SIZE_TRAIN = 64
 BATCH_SIZE_PRED = 32
+
+# torch_harmonics spectral loss registers float64 buffers unsupported by MPS.
+MPS_COMPATIBLE = (
+    lit_module_kwargs["loss_kwargs"].get("spectral_power_weight", 0.0) == 0.0
+)
+compute_target = resolve_compute_target(
+    cuda_devices=CUDA_DEVICES,
+    allow_mps=MPS_COMPATIBLE,
+)
+
 
 data_kwargs = dict(
     data_path=carbontracker_paths.root,
@@ -165,9 +176,9 @@ data_kwargs = dict(
     vertical_levels=vertical_levels,
     freq=freq,
     n_timesteps=1,
-    batch_size_train=BATCH_SIZE_TRAIN // N_GPUS,
+    batch_size_train=BATCH_SIZE_TRAIN // compute_target.world_size,
     batch_size_pred=BATCH_SIZE_PRED,
-    num_workers=32 * N_GPUS,
+    num_workers=32 * compute_target.world_size,
     val_rollout_n_timesteps=31,
     target_vars=["co2massmix", "airmass"],
     forcing_vars=[
@@ -196,32 +207,20 @@ data_path_forecast = carbontracker_paths.test_root
 
 trainer_kwargs = dict(
     max_steps=200000,
-    accelerator="gpu",
-    devices=N_GPUS,
     log_every_n_steps=100,
     gradient_clip_val=32,
     # precision="bf16-mixed",
-    strategy=(
-        "auto"
-        if N_GPUS == 1
-        else pl.strategies.DDPStrategy(find_unused_parameters=False)
-    ),
+    **compute_target.lightning_kwargs(),
     # profiler="simple"
     # fast_dev_run=True,
 )
 
 rollout_trainer_kwargs = dict(
     max_epochs=2,
-    accelerator="gpu",
-    devices=N_GPUS,
     log_every_n_steps=50,
     gradient_clip_val=32,
     # precision="bf16-mixed",
-    strategy=(
-        "auto"
-        if N_GPUS == 1
-        else pl.strategies.DDPStrategy(find_unused_parameters=False)
-    ),
+    **compute_target.lightning_kwargs(),
 )
 
 obs_compare_path = carbontracker_paths.observations(
@@ -244,7 +243,7 @@ def main(rollout=False, train=True, ckpt="last", data_path=None):
             lit_module_kwargs,
             rollout_trainer_kwargs,
             data_path_forecast,
-            device="cuda",
+            device=compute_target.inference_device,
             freq="QS",
             obs_compare_path=obs_compare_path,
             movie_interval=["2018-01-01", "2018-03-31"],
@@ -263,7 +262,7 @@ def main(rollout=False, train=True, ckpt="last", data_path=None):
             lit_module_kwargs,
             trainer_kwargs,
             data_path_forecast,
-            device="cuda",
+            device=compute_target.inference_device,
             freq="QS",
             obs_compare_path=obs_compare_path,
             movie_interval=["2018-01-01", "2018-03-31"],

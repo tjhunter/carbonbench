@@ -9,4 +9,5 @@ repository root, install all workspace dependencies with:
 uv sync
 ```
 
-Import the package as `carbonbench_common`.
+Import the package as `carbonbench_common`. Compute-backend helpers require the
+`compute` extra and are available from `carbonbench_common.compute`.
