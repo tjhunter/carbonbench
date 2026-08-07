@@ -36,7 +36,9 @@ def _():
 @app.cell
 def _():
     config = load_config()
-    carbontracker_paths = CarbonTrackerPaths.from_config(config)
+    # Using the post-processed root from hugging face
+    # TODO: it should be the default one from the config
+    carbontracker_paths = CarbonTrackerPaths(root=config.storage.data_root / "data")
 
     grid = "latlon5.625"
     vertical_levels = "l10"
