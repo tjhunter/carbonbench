@@ -1957,7 +1957,9 @@ dev = [
     { name = "ipywidgets" },
     { name = "nvidia-ml-py", marker = "sys_platform == 'linux'" },
     { name = "pypdf2" },
+    { name = "pyrefly", specifier = ">=1.2.0" },
     { name = "ruamel-yaml" },
+    { name = "ruff", specifier = ">=0.16.1" },
     { name = "wandb" },
 ]
 
